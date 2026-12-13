@@ -341,13 +341,15 @@ pub fn install(app: &AndroidApp, paths: &Paths, log: &dyn Fn(String)) -> Result<
     Ok(())
 }
 
-/// The game's arguments for Play: the resources and the signed-in account.
+/// The game's arguments for Play: resources and, unless using a copied game, its account.
 pub fn game_args(paths: &Paths) -> Result<Vec<String>, String> {
     let mut args = vec![
         "--resources".to_owned(),
         paths.resources().display().to_string(),
     ];
-    if account::client_id().is_some() {
+    let copied_minecraft = minecraft(paths)
+        .is_some_and(|dir| dir == paths.copied_minecraft());
+    if account::client_id().is_some() && !copied_minecraft {
         let session = account::session_for_game(&paths.home).map_err(|refused| {
             format!("{refused} Sign in with your Microsoft account in the launcher.")
         })?;
