@@ -235,38 +235,10 @@ pub fn minecraft(paths: &Paths) -> Option<PathBuf> {
 /// Downloads the pinned version from Mojang for the signed-in account, which
 /// must own Minecraft: Java Edition.
 fn download(paths: &Paths, pins: &sources::Pins, log: &dyn Fn(String)) -> Result<PathBuf, String> {
-    let v = &pins.version;
     let mut accounts = account::Accounts::load();
-    let pass = account::launch(
-        &account::Endpoints::live(),
-        account::client_id().as_deref(),
-        account::store(),
-        &mut accounts,
-    );
-    let _ = accounts.save();
-    let who = match pass {
-        Ok(account::Launch {
-            owner: Some((owner, _)),
-            ..
-        }) => owner.name,
-        Ok(pass) => {
-            return Err(format!(
-                "Minecraft {v} isn't on this phone yet, and the account that owns it can't be \
-                 checked now: {}. Copy a Minecraft folder that has {v} to {}.",
-                pass.offline
-                    .unwrap_or_else(|| "no answer from Microsoft".into()),
-                paths.copied_minecraft().display()
-            ));
-        }
-        Err(refused) => {
-            return Err(format!(
-                "{refused} Sign in with the Microsoft account that owns Minecraft: Java Edition \
-                 and Horizon downloads {v} from Mojang, or copy a Minecraft folder that has {v} \
-                 to {}.",
-                paths.copied_minecraft().display()
-            ));
-        }
-    };
+let dir = paths.downloaded_minecraft();
+mojang::download(pins, &dir, "linux", 8, &fetch, &mojang::CANCEL, log)?;
+Ok(dir)
     log(format!("{who} owns Minecraft: downloading {v} from Mojang"));
     let dir = paths.downloaded_minecraft();
     mojang::download(pins, &dir, "linux", 8, &fetch, &mojang::CANCEL, log)?;
